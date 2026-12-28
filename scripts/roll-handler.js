@@ -180,7 +180,13 @@ export function createRollHandler(coreModule) {
                 return;
             }
 
-            // Some items (e.g. force powers) have rollItem() that opens a dialog.
+            // Force powers roll Use the Force and show what the result achieves.
+            if (item.type === "forcePower" && game.swse.rollForcePower) {
+                await game.swse.rollForcePower(actor.uuid, item.id);
+                return;
+            }
+
+            // Some items have rollItem() that opens a dialog.
             if (typeof item.rollItem === "function") {
                 const dialog = item.rollItem(actor);
                 if (dialog?.render) {
