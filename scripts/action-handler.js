@@ -6,7 +6,6 @@ import {
     COMBAT_MANEUVERS,
     DEFENSE_VARIABLES,
     GROUP,
-    PENDING_MODS_FLAG,
     RECOVER_FLAG,
 } from "./constants.js";
 
@@ -88,11 +87,19 @@ function isFireRateMode(modeName) {
 }
 
 /**
+ * An Active Effect's changes. Foundry v14 moved them to `system.changes`; the SWSE
+ * system's `swseChanges` reads either place and gives them in one shape.
+ */
+function getChanges(effect) {
+    return effect?.swseChanges ?? effect?.system?.changes ?? effect?.changes ?? [];
+}
+
+/**
  * Sum the toHitModifier changes an Active Effect contributes.
  * SWSE typically stores these as AE changes with key "toHitModifier".
  */
 function getModeToHitAdj(mode) {
-    return (mode.changes ?? [])
+    return getChanges(mode)
         .filter(c => (c.key ?? "").toLowerCase().includes("tohitmodifier"))
         .reduce((sum, c) => sum + (Number(c.value) || 0), 0);
 }
@@ -117,7 +124,7 @@ export function createActionHandler(coreModule) {
 
             if (isChar) {
                 await this.#buildAttacks(actor);
-                await this.#buildAttackMods(actor);
+                await this.#buildAttackToggles(actor);
                 await this.#buildCombatActions(actor);
                 await this.#buildInventory(actor);
                 await this.#buildTalents(actor);
@@ -181,7 +188,8 @@ export function createActionHandler(coreModule) {
                 const weaponActions = [];
 
                 // ── Draw / Sheathe (weapon img on the button itself) ───────
-                if (item) {
+                // Unarmed attacks have no item on the actor, so there is nothing to draw.
+                if (item && actor.items.has(item.id)) {
                     const equipped = item.system?.equipped === "equipped" || item.system?.equipped === true;
                     weaponActions.push({
                         id:       `equip_${item.id}`,
@@ -305,9 +313,12 @@ export function createActionHandler(coreModule) {
                         continue;
                     }
 
-                    const modeAdj = getModeToHitAdj(mode);
-                    const modeVal = neutralBonusVal !== null ? neutralBonusVal + modeAdj : null;
                     const isFire  = isFireRateMode(mode.name);
+                    // Stun leaves the current fire rate on, so its bonus includes that rate's
+                    const modeAdj = getModeToHitAdj(mode) + (isFire ? 0 : modes
+                        .filter(m => !m.disabled && isFireRateMode(m.name))
+                        .reduce((sum, m) => sum + getModeToHitAdj(m), 0));
+                    const modeVal = neutralBonusVal !== null ? neutralBonusVal + modeAdj : null;
 
                     weaponActions.push({
                         id:       `attack_mode_${atk.attackKey}_${mode.id}`,
@@ -381,56 +392,51 @@ export function createActionHandler(coreModule) {
 
         }
 
-        // ─── Pre-attack modifiers (Sneak Attack, Power Attack…) ──────────────
-        // Scans the actor's talents and feats for items whose `changes` include
-        // keys that makeAttack accepts (toHitModifier, damage).  Each such item
-        // appears as a toggle in the Attacks group.  Primed modifiers are stored
-        // in actor flags and included in the next attack roll, then auto-cleared.
+        // ─── Optional talent / feat effects ──────────────────────────────────
+        // Talents and feats can carry effects that a player switches on and off.
+        // Those that change attack or damage rolls appear as toggles in the
+        // Attacks category. A talent's or feat's own changes are not listed:
+        // SWSE already adds them to every attack that qualifies.
 
-        async #buildAttackMods(actor) {
-            // Read currently primed mods from actor flags
-            const primed = actor.getFlag("token-action-hud-swse", PENDING_MODS_FLAG) ?? {};
-
-            const modSources = [
+        async #buildAttackToggles(actor) {
+            const items = [
                 ...(actor.itemTypes?.talent ?? []),
                 ...(actor.itemTypes?.feat   ?? []),
             ];
 
             const actions = [];
+            for (const item of items) {
+                for (const effect of item.effects ?? []) {
+                    const attackChanges = getChanges(effect).filter(c => ATTACK_CHANGE_KEYS.has(c.key));
+                    if (!attackChanges.length) continue;
 
-            for (const item of modSources) {
-                // item.changes is a getter returning item.system.changes in SWSE
-                const attackChanges = (item.changes ?? [])
-                    .filter(c => ATTACK_CHANGE_KEYS.has(c.key));
-                if (!attackChanges.length) continue;
+                    const summary = attackChanges
+                        .map(c => `${c.key === "toHitModifier" ? "Hit" : "Dmg"}: ${c.value}`)
+                        .join(", ");
 
-                const isActive = !!primed[item.id];
-                const changeSummary = attackChanges
-                    .map(c => `${c.key === "toHitModifier" ? "Hit" : "Dmg"}: ${c.value}`)
-                    .join(", ");
-
-                actions.push({
-                    id:       `attackmod_${item.id}`,
-                    name:     item.name,
-                    img:      item.img,
-                    listName: item.name,
-                    cssClass: isActive ? "toggle active" : "toggle",
-                    tooltip:  isActive
-                        ? game.i18n.format("SWSE.TAH.AttackMods.PrimedTip",   { summary: changeSummary })
-                        : game.i18n.format("SWSE.TAH.AttackMods.UnprimedTip", { summary: changeSummary }),
-                    system: {
-                        actionType:    ACTION_TYPE.ATTACK_MOD,
-                        itemId:        item.id,
-                        attackChanges: JSON.stringify(attackChanges),
-                        actorId:       actor.id,
-                        actorUUID:     actor.uuid
-                    }
-                });
+                    actions.push({
+                        id:       `attackmod_${item.id}_${effect.id}`,
+                        name:     effect.name || item.name,
+                        img:      item.img,
+                        listName: `${item.name}: ${effect.name}`,
+                        cssClass: effect.disabled ? "toggle" : "toggle active",
+                        tooltip:  game.i18n.format(
+                            effect.disabled ? "SWSE.TAH.AttackMods.OffTip" : "SWSE.TAH.AttackMods.OnTip",
+                            { name: item.name, summary }),
+                        system: {
+                            actionType: ACTION_TYPE.MODE_TOGGLE,
+                            modeSource: "effect",
+                            effectId:   effect.id,
+                            itemId:     item.id,
+                            actorId:    actor.id,
+                            actorUUID:  actor.uuid
+                        }
+                    });
+                }
             }
 
             if (!actions.length) return;
 
-            // Show as a sub-group inside the Attacks category
             await this.addActions(actions, {
                 id:     "attack-mods",
                 type:   "system",
@@ -762,19 +768,8 @@ export function createActionHandler(coreModule) {
             }
 
             // ── Dark Side Score ────────────────────────────────────────────────
-            // SWSE has had multiple storage paths across versions; try all three.
-            const dss = actor.system?.darkSide?.value
-                     ?? actor.system?.darkside?.value
-                     ?? actor.system?.darkSideScore
-                     ?? null;
+            const dss = actor.system?.darkside?.value ?? null;
             if (dss !== null) {
-                // Detect which path is actually populated so updates land in the right place
-                let darkSidePath = "system.darkSide.value";
-                if (actor.system?.darkSideScore !== undefined && actor.system.darkSideScore !== null) {
-                    darkSidePath = "system.darkSideScore";
-                } else if (actor.system?.darkside?.value !== undefined) {
-                    darkSidePath = "system.darkside.value";
-                }
                 actions.push({
                     id:       "resource_darkSide",
                     name:     `Dark Side: ${dss}`,
@@ -783,7 +778,7 @@ export function createActionHandler(coreModule) {
                     system: {
                         actionType:   ACTION_TYPE.UTILITY,
                         utilityType:  "resource",
-                        resourcePath: darkSidePath,
+                        resourcePath: "system.darkside.value",
                         resourceMin:  0,
                         actorId:      actor.id,
                         actorUUID:    actor.uuid

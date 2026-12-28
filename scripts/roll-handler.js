@@ -1,4 +1,4 @@
-import { ACTION_TYPE, PENDING_MODS_FLAG, RECOVER_FLAG } from "./constants.js";
+import { ACTION_TYPE, RECOVER_FLAG } from "./constants.js";
 
 const MODULE_ID = "token-action-hud-swse";
 
@@ -15,6 +15,15 @@ function resolveActor(actorUUID, actorId) {
         return game.actors.get(actorId) ?? null;
     }
     return null;
+}
+
+/**
+ * The id game.swse.rollVariable needs. An unlinked token's actor shares its id with the
+ * actor in the sidebar, so it has to be looked up by its token id instead.
+ */
+function rollActorId(actorUUID, actorId) {
+    const actor = resolveActor(actorUUID, actorId);
+    return actor?.token?.id ?? actor?.id ?? actorId;
 }
 
 /**
@@ -44,7 +53,6 @@ export function createRollHandler(coreModule) {
                 case ACTION_TYPE.EQUIP_TOGGLE: return this.#handleEquipToggle();
                 case ACTION_TYPE.EFFECT:       return this.#handleEffect();
                 case ACTION_TYPE.MODE_TOGGLE:  return this.#handleModeToggle();
-                case ACTION_TYPE.ATTACK_MOD:   return this.#handleAttackMod();
                 case ACTION_TYPE.UTILITY:      return this.#handleUtility();
                 default:
                     console.warn(`[${MODULE_ID}] Unhandled action type: ${actionType}`);
@@ -60,50 +68,35 @@ export function createRollHandler(coreModule) {
             const actor = fromUuidSync(actorUUID);
             if (!actor) return;
 
-            // ── Activate the desired fire mode before attacking ───────────
-            // Each attack button stores the AE id it wants active.  If it's a
-            // fire-rate mode (Single-Shot / Autofire / Burst) we also deactivate
-            // the competing fire-rate modes so SWSE sees only one active at a time.
-            if (modeToActivate && itemId) {
-                const item = actor.items.get(itemId);
-                if (item) {
-                    // All non-itemModifier effects = fire modes + stun setting etc.
-                    const allModes = (item.effects?.contents ?? [])
-                        .filter(e => !e.flags?.swse?.itemModifier);
-                    const targetMode = allModes.find(e => e.id === modeToActivate);
-
-                    if (targetMode) {
-                        if (isFireRateMode) {
-                            // Deactivate competing fire-rate modes first
-                            const FIRE_RATE = ["single", "autofire", "burst"];
-                            for (const mode of allModes) {
-                                if (mode.id === modeToActivate) continue;
-                                if (!mode.disabled &&
-                                    FIRE_RATE.some(k => mode.name.toLowerCase().includes(k))) {
-                                    await mode.update({ disabled: true });
-                                }
-                            }
-                        }
-                        // Enable the target mode if it isn't already
-                        if (targetMode.disabled) {
-                            await targetMode.update({ disabled: false });
-                        }
-                    }
-                }
-            }
-
-            // ── Collect primed pre-attack modifiers ───────────────────────
-            const primed  = actor?.getFlag(MODULE_ID, PENDING_MODS_FLAG) ?? {};
-            const changes = Object.values(primed).flat();   // [{key, value, mode}, ...]
+            // Set the weapon to the mode this button stands for before attacking.
+            await this.#activateWeaponMode(actor.items.get(itemId), modeToActivate, isFireRateMode);
 
             // ⊕ button carries fullAttack:true; ● and mode buttons carry false
             const type = this.action.system.fullAttack ? "FULL_ATTACK" : "SINGLE_ATTACK";
-            await game.swse.makeAttack({ actorUUID, type, attackKeys: [attackKey], changes });
+            await game.swse.makeAttack({ actorUUID, type, attackKeys: [attackKey] });
+        }
 
-            // Auto-clear primed modifiers after the attack fires
-            if (actor && Object.keys(primed).length) {
-                await actor.unsetFlag(MODULE_ID, PENDING_MODS_FLAG);
+        /**
+         * Switch a weapon's modes so that the attack matches the button clicked.
+         * Fire rates (Single-Shot / Autofire / Burst) exclude each other, and every
+         * button except Stun fires a normal, non-stun shot.
+         */
+        async #activateWeaponMode(item, modeId, isFireRateMode) {
+            if (!item) return;
+            const named = (mode, ...names) => names.some(n => mode.name.toLowerCase().includes(n));
+            const updates = [];
+            // Everything that is not an item modifier is a weapon mode
+            for (const mode of item.effects.filter(e => !e.flags?.swse?.itemModifier)) {
+                let disabled = mode.disabled;
+                if (mode.id === modeId) disabled = false;
+                else if (named(mode, "stun")) disabled = true;
+                else if (modeId && isFireRateMode && named(mode, "single", "autofire", "burst")) disabled = true;
+                if (disabled !== mode.disabled) updates.push({ _id: mode.id, disabled });
             }
+            if (!updates.length) return;
+            await item.updateEmbeddedDocuments("ActiveEffect", updates);
+            // TAH Core does not refresh for effects on an item, so ask it to
+            Hooks.callAll("forceUpdateTokenActionHud");
         }
 
         // ─── Weapon fire-mode toggle (Autofire, Burst, etc.) ─────────────────
@@ -150,52 +143,12 @@ export function createRollHandler(coreModule) {
             }
         }
 
-        // ─── Pre-attack modifier toggle (Sneak Attack, Power Attack…) ────────
-
-        async #handleAttackMod() {
-            const { itemId, attackChanges, actorId, actorUUID } = this.action.system;
-            if (!itemId) return;
-
-            const actor = resolveActor(actorUUID, actorId);
-            if (!actor) {
-                console.warn(`[${MODULE_ID}] #handleAttackMod: actor not found (UUID: ${actorUUID}, ID: ${actorId})`);
-                return;
-            }
-
-            const primed = foundry.utils.deepClone(
-                actor.getFlag(MODULE_ID, PENDING_MODS_FLAG) ?? {}
-            );
-
-            if (primed[itemId]) {
-                // Already primed — unprime it
-                delete primed[itemId];
-            } else {
-                // Prime it: store the parsed changes keyed by item ID
-                try {
-                    primed[itemId] = JSON.parse(attackChanges);
-                } catch {
-                    console.warn(`[${MODULE_ID}] Could not parse attackChanges for ${itemId}`);
-                    return;
-                }
-            }
-
-            await actor.setFlag(MODULE_ID, PENDING_MODS_FLAG, primed);
-            // setFlag → actor.update → updateActor hook fires → TAH auto-refreshes.
-            // Force-call anyway to guarantee instant visual feedback.
-            Hooks.callAll("forceUpdateTokenActionHud");
-        }
-
         // ─── Skill / ability check roll ───────────────────────────────────────
 
         async #handleSkill() {
             const { variable, actorId, actorUUID } = this.action.system;
             if (!variable) return;
-            // game.swse.rollVariable(id, variable) uses getActorFromId internally.
-            // For linked actors, the world actor ID works directly.
-            // For unlinked/synthetic tokens we try the token's actor ID via UUID first.
-            const resolvedId = actorUUID
-                ? (fromUuidSync(actorUUID)?.id ?? actorId)
-                : actorId;
+            const resolvedId = rollActorId(actorUUID, actorId);
             if (!resolvedId) return;
             await game.swse.rollVariable(resolvedId, variable);
         }
@@ -205,9 +158,7 @@ export function createRollHandler(coreModule) {
         async #handleVariable() {
             const { variable, actorId, actorUUID } = this.action.system;
             if (!variable) return;
-            const resolvedId = actorUUID
-                ? (fromUuidSync(actorUUID)?.id ?? actorId)
-                : actorId;
+            const resolvedId = rollActorId(actorUUID, actorId);
             if (!resolvedId) return;
             await game.swse.rollVariable(resolvedId, variable);
         }

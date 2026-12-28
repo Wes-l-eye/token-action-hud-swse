@@ -32,7 +32,7 @@ export function buildDefaults() {
         layout: [
             // ── 10 character categories ───────────────────────────────────────
             cat("attacks",     "SWSE.TAH.Categories.Attacks",    [
-                // Toggles (pre-attack mods: Sneak Attack, Power Attack, etc.) — shown first
+                // Toggles (optional talent and feat effects) — shown first
                 { id: "attack-mods", type: "system", nestId: "attacks_attack-mods",
                   name: game.i18n.localize("SWSE.TAH.Groups.AttackMods"),
                   listName: `Group: ${game.i18n.localize("SWSE.TAH.Groups.AttackMods")}` },

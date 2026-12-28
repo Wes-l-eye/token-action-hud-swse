@@ -3,8 +3,9 @@ export const MODULE = {
     NAME: "Token Action HUD - SWSE"
 };
 
-// TAH Core's isSystemModuleCompatible splits this by "." and compares major+minor.
-export const REQUIRED_CORE_MODULE_VERSION = "2.0";
+// TAH Core only accepts an exact major.minor match here ("2.0" is refused by Core 2.1), so leave
+// it unset, which skips that check. module.json's relationships give the minimum Core version.
+export const REQUIRED_CORE_MODULE_VERSION = undefined;
 
 // ─── Group definitions ───────────────────────────────────────────────────────
 
@@ -47,16 +48,12 @@ export const ACTION_TYPE = {
     EQUIP_TOGGLE: "equipToggle",   // inventory: toggle equipped state
     EFFECT:       "effect",        // active effects: toggle disabled
     MODE_TOGGLE:  "modeToggle",    // weapon fire mode (Autofire, Burst): toggle on/off
-    ATTACK_MOD:   "attackMod",     // pre-attack modifier (Sneak Attack, Power Attack…): prime/clear
 };
-
-// Flag key used to store primed attack modifiers on the actor between turns
-export const PENDING_MODS_FLAG = "pendingAttackMods";
 
 // Flag key used to track accumulated Recover actions (3 = improve condition one step)
 export const RECOVER_FLAG = "recoverCount";
 
-// Keys that makeAttack accepts in its `changes` array
+// Changes that make a talent's or feat's effect worth a toggle in the Attacks category
 export const ATTACK_CHANGE_KEYS = new Set(["toHitModifier", "damage"]);
 
 // ─── Variable exclusion sets ─────────────────────────────────────────────────

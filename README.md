@@ -52,7 +52,7 @@ https://github.com/Wes-l-eye/token-action-hud-swse/releases/latest/download/modu
 
 ## Compatibility
 
-Tested with Foundry VTT v13 and SWSE system v13.x. Token Action HUD Core v2.0.x required.
+Tested with Foundry VTT v14, SWSE system v14.0.0 and Token Action HUD Core v2.0.16.
 
 ---
 

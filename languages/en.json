@@ -35,8 +35,8 @@
   "SWSE.TAH.Modes.ActiveTip":       "{mode} is ON — click to turn off",
   "SWSE.TAH.Modes.InactiveTip":     "{mode} is OFF — click to turn on",
 
-  "SWSE.TAH.AttackMods.PrimedTip":  "PRIMED for next attack ({summary}) — click to remove",
-  "SWSE.TAH.AttackMods.UnprimedTip":"Click to prime for next attack ({summary})",
+  "SWSE.TAH.AttackMods.OnTip":  "{name} is on ({summary}) — click to switch off",
+  "SWSE.TAH.AttackMods.OffTip": "{name} is off ({summary}) — click to switch on",
 
   "SWSE.TAH.Actions.Draw":                "Draw",
   "SWSE.TAH.Actions.Sheathe":             "Sheathe",
