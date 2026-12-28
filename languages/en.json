@@ -38,6 +38,21 @@
   "SWSE.TAH.AttackMods.OnTip":  "{name} is on ({summary}) — click to switch off",
   "SWSE.TAH.AttackMods.OffTip": "{name} is off ({summary}) — click to switch on",
 
+  "SWSE.TAH.Inventory.worn":        "Worn & Wielded",
+  "SWSE.TAH.Inventory.medical":     "Medical",
+  "SWSE.TAH.Inventory.ammunition":  "Ammunition",
+  "SWSE.TAH.Inventory.gear":        "Gear",
+  "SWSE.TAH.Inventory.GearTip":     "Click to show it in chat, Shift-click to use one up",
+  "SWSE.TAH.Inventory.Used":        "Uses {item}. {left} left.",
+  "SWSE.TAH.Inventory.NoneLeft":    "{name} has no {item} left.",
+
+  "SWSE.TAH.Ammo.Tip":     "{type}: {current} of {capacity} left — click to reload, Shift-click to eject",
+  "SWSE.TAH.Ammo.Loaded":  "{weapon} is still loaded. Shift-click the button to eject what is in it first.",
+  "SWSE.TAH.Ammo.Nothing": "{weapon} has nothing to eject.",
+
+  "SWSE.TAH.Force.SpendTip":  "Shift-click to mark a use as spent",
+  "SWSE.TAH.Force.RegainTip": "All uses spent — Shift-click to regain them",
+
   "SWSE.TAH.Actions.Draw":                "Draw",
   "SWSE.TAH.Actions.Sheathe":             "Sheathe",
   "SWSE.TAH.Actions.DrawTip":             "Sheathed — click to draw {weapon}",

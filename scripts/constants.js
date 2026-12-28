@@ -48,6 +48,8 @@ export const ACTION_TYPE = {
     EQUIP_TOGGLE: "equipToggle",   // inventory: toggle equipped state
     EFFECT:       "effect",        // active effects: toggle disabled
     MODE_TOGGLE:  "modeToggle",    // weapon fire mode (Autofire, Burst): toggle on/off
+    GEAR:         "gear",          // inventory: show in chat, or use one up
+    AMMO:         "ammo",          // weapon ammunition: reload or eject
 };
 
 // Flag key used to track accumulated Recover actions (3 = improve condition one step)

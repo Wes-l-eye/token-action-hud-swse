@@ -20,6 +20,9 @@ Puts a repositionable HUD above selected tokens so you can roll skills, make att
 - **Hover tooltips** on feats, talents, force powers, traits, and vehicle systems show the item description
 - **Second Wind** button shows remaining uses (e.g. "Second Wind 1/2"), heals ¼ max HP + CON modifier, and marks the use as spent
 - **8-Hour Rest** restores full HP and resets all Second Wind uses
+- **Inventory** in sections (Worn & Wielded, Medical, Ammunition, Gear): click gear to show it in chat, **Shift-click** to use one up
+- **Ammunition** button on each weapon (e.g. "⟳ 12/50"): click to reload, **Shift-click** to eject
+- **Force power uses** left on each power: **Shift-click** to mark a use as spent, or to regain them once all are spent
 - **Right-click** any item action to open its sheet
 
 ---

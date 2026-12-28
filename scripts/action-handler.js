@@ -8,10 +8,17 @@ import {
     GROUP,
     RECOVER_FLAG,
 } from "./constants.js";
+import { powerUses } from "./uses.js";
 
 /** Strip HTML tags from a string for use in plain-text tooltips. */
 function stripHtml(html) {
     return (html ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** "×3" for a stack; nothing for a single item. */
+function quantityInfo(item) {
+    const quantity = item.system?.quantity ?? 1;
+    return quantity === 1 ? undefined : { text: `×${quantity}` };
 }
 
 /**
@@ -387,6 +394,27 @@ export function createActionHandler(coreModule) {
                     }
                 }
 
+                // ── ⟳ ammunition ──────────────────────────────────────────
+                const ammunition = item?.ammunition?.hasAmmunition ? item.ammunition.current : [];
+                for (const ammo of ammunition) {
+                    if (!ammo.type) continue;
+                    weaponActions.push({
+                        id:       `ammo_${atk.attackKey}_${ammo.type}`,
+                        name:     `⟳ ${ammo.current}/${ammo.capacity}`,
+                        listName: `${weaponName}: ${ammo.type}`,
+                        cssClass: ammo.current > 0 ? "" : "tah-swse-empty",
+                        tooltip:  game.i18n.format("SWSE.TAH.Ammo.Tip", {
+                            type: ammo.type, current: ammo.current, capacity: ammo.capacity }),
+                        system: {
+                            actionType: ACTION_TYPE.AMMO,
+                            ammoType:   ammo.type,
+                            itemId:     item.id,
+                            actorId:    actor.id,
+                            actorUUID:  actor.uuid
+                        }
+                    });
+                }
+
                 await this.addActions(weaponActions, weaponGroupData);
             }
 
@@ -475,42 +503,89 @@ export function createActionHandler(coreModule) {
             const attackItemIds = new Set(
                 (actor.attack?.attacks ?? []).map(a => a.item?.id).filter(Boolean)
             );
-            const items = (actor.inventoryItems ?? []).filter(item => !attackItemIds.has(item.id));
+            // Ammunition that is loaded in a weapon is hidden by the system; the weapon shows it.
+            const items = (actor.inventoryItems ?? [])
+                .filter(item => !attackItemIds.has(item.id) && !item.system?.hidden);
             if (!items.length) return;
 
-            const actions = items.map(item => {
-                // Use the same condition as the roll handler so the visual state is always consistent
-                const equipped = item.system?.equipped === "equipped" || item.system?.equipped === true;
-                return {
-                    id:       `inv_${item.id}`,
-                    name:     item.name,
-                    img:      item.img,
-                    listName: item.name,
-                    // toggle class enables TAH's hover styling; active lights the button when equipped
-                    cssClass: equipped ? "toggle active" : "toggle",
-                    tooltip:  `${item.type.charAt(0).toUpperCase() + item.type.slice(1)}${equipped ? " (Equipped)" : ""}`,
-                    system: {
-                        actionType: ACTION_TYPE.EQUIP_TOGGLE,
-                        itemId:     item.id,
-                        actorId:    actor.id,
-                        actorUUID:  actor.uuid
-                    }
+            // Power packs and energy cells are listed as tools, so ask the weapons what they load.
+            const ammoTypes = new Set((actor.itemTypes?.weapon ?? [])
+                .filter(weapon => weapon.ammunition?.hasAmmunition)
+                .flatMap(weapon => weapon.ammunition.current.map(ammo => ammo.type)).filter(Boolean));
+            const isAmmunition = item => item.system?.subtype === "Ammunition"
+                || [...ammoTypes].some(type => item.ammunition?.isAppropriateAmmunition(type));
+
+            const sections = { worn: [], medical: [], ammunition: [], gear: [] };
+            for (const item of items) {
+                if (actor.isEquipable?.(item) ?? true) sections.worn.push(this.#wornAction(actor, item));
+                else {
+                    const section = item.system?.subtype === "Medical Gear" ? "medical"
+                        : isAmmunition(item) ? "ammunition" : "gear";
+                    sections[section].push(this.#gearAction(actor, item));
+                }
+            }
+
+            // Sections are made here rather than in the default layout, so that they also appear
+            // for users who saved their own layout.
+            for (const [id, actions] of Object.entries(sections)) {
+                if (!actions.length) continue;
+                // Equipped first, then alphabetical
+                actions.sort((a, b) => b.cssClass.includes("active") - a.cssClass.includes("active")
+                    || a.name.localeCompare(b.name));
+                const group = {
+                    id:   `inventory-${id}`,
+                    name: game.i18n.localize(`SWSE.TAH.Inventory.${id}`),
+                    type: "system-derived"
                 };
-            });
+                await this.addGroup(group, { id: GROUP.INVENTORY.id, type: "system" });
+                await this.addActions(actions, group);
+            }
+        }
 
-            // Sort: equipped first, then alphabetical
-            actions.sort((a, b) => {
-                const aEq = a.cssClass?.includes("active") ? 0 : 1;
-                const bEq = b.cssClass?.includes("active") ? 0 : 1;
-                if (aEq !== bEq) return aEq - bEq;
-                return a.name.localeCompare(b.name);
-            });
+        /** Something worn or wielded: click to equip or unequip it. */
+        #wornAction(actor, item) {
+            // Use the same condition as the roll handler so the visual state is always consistent
+            const equipped = item.system?.equipped === "equipped" || item.system?.equipped === true;
+            const name     = item.finalName ?? item.name;
+            return {
+                id:       `inv_${item.id}`,
+                name,
+                img:      item.img,
+                listName: name,
+                // toggle class enables TAH's hover styling; active lights the button when equipped
+                cssClass: equipped ? "toggle active" : "toggle",
+                info1:    quantityInfo(item),
+                tooltip:  `${item.type.charAt(0).toUpperCase() + item.type.slice(1)}${equipped ? " (Equipped)" : ""}`,
+                system: {
+                    actionType: ACTION_TYPE.EQUIP_TOGGLE,
+                    itemId:     item.id,
+                    actorId:    actor.id,
+                    actorUUID:  actor.uuid
+                }
+            };
+        }
 
-            await this.addActions(actions, {
-                id:     GROUP.INVENTORY.id,
-                type:   "system",
-                nestId: `inventory_${GROUP.INVENTORY.id}`
-            });
+        /** Something carried: click to show it in chat, Shift-click to use one up. */
+        #gearAction(actor, item) {
+            const quantity    = item.system?.quantity ?? 1;
+            const name        = item.finalName ?? item.name;
+            const description = stripHtml(item.system?.description).slice(0, 400);
+            const hint        = game.i18n.localize("SWSE.TAH.Inventory.GearTip");
+            return {
+                id:       `inv_${item.id}`,
+                name,
+                img:      item.img,
+                listName: name,
+                cssClass: quantity > 0 ? "" : "tah-swse-spent",
+                info1:    quantityInfo(item),
+                tooltip:  [description, hint].filter(Boolean).join("<br><br>"),
+                system: {
+                    actionType: ACTION_TYPE.GEAR,
+                    itemId:     item.id,
+                    actorId:    actor.id,
+                    actorUUID:  actor.uuid
+                }
+            };
         }
 
         // ─── Talents ──────────────────────────────────────────────────────────
@@ -546,19 +621,26 @@ export function createActionHandler(coreModule) {
             const powers = actor.itemTypes?.forcePower ?? [];
             if (!powers.length) return;
 
-            const actions = powers.map(item => ({
-                id:       `forcePower_${item.id}`,
-                name:     item.name,
-                img:      item.img,
-                listName: item.name,
-                tooltip:  stripHtml(item.system?.description).slice(0, 400) || undefined,
-                system: {
-                    actionType: ACTION_TYPE.ITEM,
-                    itemId:     item.id,
-                    actorId:    actor.id,
-                    actorUUID:  actor.uuid
-                }
-            }));
+            const actions = powers.map(item => {
+                const { total, left } = powerUses(item);
+                const description = stripHtml(item.system?.description).slice(0, 400);
+                const hint = game.i18n.localize(left ? "SWSE.TAH.Force.SpendTip" : "SWSE.TAH.Force.RegainTip");
+                return {
+                    id:       `forcePower_${item.id}`,
+                    name:     item.name,
+                    img:      item.img,
+                    listName: item.name,
+                    cssClass: left ? "" : "tah-swse-spent",
+                    info1:    { text: `${left}/${total}` },
+                    tooltip:  [description, hint].filter(Boolean).join("<br><br>"),
+                    system: {
+                        actionType: ACTION_TYPE.ITEM,
+                        itemId:     item.id,
+                        actorId:    actor.id,
+                        actorUUID:  actor.uuid
+                    }
+                };
+            });
 
             await this.addActions(actions, {
                 id:     GROUP.FORCE_POWERS.id,

@@ -1,4 +1,5 @@
 import { ACTION_TYPE, RECOVER_FLAG } from "./constants.js";
+import { powerUses } from "./uses.js";
 
 const MODULE_ID = "token-action-hud-swse";
 
@@ -50,6 +51,8 @@ export function createRollHandler(coreModule) {
                 case ACTION_TYPE.SKILL:        return this.#handleSkill();
                 case ACTION_TYPE.VARIABLE:     return this.#handleVariable();
                 case ACTION_TYPE.ITEM:         return this.#handleItem();
+                case ACTION_TYPE.GEAR:         return this.#handleGear();
+                case ACTION_TYPE.AMMO:         return this.#handleAmmo();
                 case ACTION_TYPE.EQUIP_TOGGLE: return this.#handleEquipToggle();
                 case ACTION_TYPE.EFFECT:       return this.#handleEffect();
                 case ACTION_TYPE.MODE_TOGGLE:  return this.#handleModeToggle();
@@ -180,6 +183,15 @@ export function createRollHandler(coreModule) {
                 return;
             }
 
+            // Shift-click on a Force power ticks off a use, like the boxes on the sheet.
+            if (item.type === "forcePower" && this.isShift) {
+                const { spentKeys, next } = powerUses(item);
+                await item.update(next !== null
+                    ? { [`system.uses.${next}`]: true }
+                    : Object.fromEntries(spentKeys.map(key => [`system.uses.${key}`, false])));
+                return;
+            }
+
             // Force powers roll Use the Force and show what the result achieves.
             if (item.type === "forcePower" && game.swse.rollForcePower) {
                 await game.swse.rollForcePower(actor.uuid, item.id);
@@ -213,6 +225,52 @@ export function createRollHandler(coreModule) {
                 content,
                 sound:   CONFIG.sounds.notification
             });
+        }
+
+        // ─── Inventory: carried gear ──────────────────────────────────────────
+
+        async #handleGear() {
+            if (!this.isShift) return this.#handleItem();
+
+            const { itemId, actorId, actorUUID } = this.action.system;
+            const actor = resolveActor(actorUUID, actorId);
+            const item  = actor?.items.get(itemId);
+            if (!item) return;
+
+            const name     = item.finalName ?? item.name;
+            const quantity = item.system?.quantity ?? 1;
+            if (quantity < 1) {
+                ui.notifications.warn(game.i18n.format("SWSE.TAH.Inventory.NoneLeft", { name: actor.name, item: name }));
+                return;
+            }
+            await item.update({ "system.quantity": quantity - 1 });
+            await ChatMessage.create({
+                user:    game.user.id,
+                speaker: ChatMessage.getSpeaker({ actor }),
+                content: foundry.utils.escapeHTML(
+                    game.i18n.format("SWSE.TAH.Inventory.Used", { item: name, left: quantity - 1 }))
+            });
+        }
+
+        // ─── Weapon ammunition: reload or eject ───────────────────────────────
+
+        async #handleAmmo() {
+            const { itemId, ammoType, actorId, actorUUID } = this.action.system;
+            const weapon = resolveActor(actorUUID, actorId)?.items.get(itemId);
+            if (!weapon) return;
+
+            const { queue = [] } = weapon.ammunition.getAmmunition(ammoType);
+            if (this.isShift) {
+                if (queue.length) await weapon.ammunition.eject(ammoType);
+                else ui.notifications.info(game.i18n.format("SWSE.TAH.Ammo.Nothing", { weapon: weapon.name }));
+                return;
+            }
+            // The system does not reload a weapon that is still loaded, and does not say so.
+            if (queue.length >= weapon.ammunition.ammoCapacity(ammoType)) {
+                ui.notifications.info(game.i18n.format("SWSE.TAH.Ammo.Loaded", { weapon: weapon.name }));
+                return;
+            }
+            await weapon.ammunition.reload(ammoType);
         }
 
         // ─── Inventory: toggle equipped state ─────────────────────────────────

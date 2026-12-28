@@ -39,3 +39,13 @@
 .tah-button-box.tah-swse-trained:hover {
     background-color: rgba(210, 150, 0, 0.6) !important;
 }
+
+/** Nothing left: a Force power with every use spent, or gear that has run out. */
+.tah-button-box.tah-swse-spent {
+    opacity: 0.5;
+}
+
+/** A weapon that has to be reloaded. */
+.tah-button-box.tah-swse-empty {
+    background-color: rgba(160, 30, 30, 0.55) !important;
+}
