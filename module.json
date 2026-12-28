@@ -9,7 +9,7 @@
     }
   ],
   "compatibility": {
-    "minimum": "13",
+    "minimum": "14",
     "verified": "14"
   },
   "esmodules": [
@@ -31,7 +31,7 @@
         "id": "swse",
         "type": "system",
         "compatibility": {
-          "minimum": "13.0.0"
+          "minimum": "14.0.0"
         }
       }
     ],
