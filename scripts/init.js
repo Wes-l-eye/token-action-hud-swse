@@ -5,10 +5,13 @@
  * the module API so TAH Core can pick it up.
  */
 
+import { registerRestSettings } from "./rest.js";
 import { createActionHandler } from "./action-handler.js";
 import { createRollHandler }   from "./roll-handler.js";
 import { createSystemManager } from "./system-manager.js";
 import { MODULE, REQUIRED_CORE_MODULE_VERSION } from "./constants.js";
+
+Hooks.once("init", registerRestSettings);
 
 Hooks.once("tokenActionHudCoreApiReady", async (coreModule) => {
     // Inject module stylesheet programmatically.

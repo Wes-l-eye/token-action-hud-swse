@@ -18,8 +18,8 @@ Puts a repositionable HUD above selected tokens so you can roll skills, make att
 
 ### Highlights
 - **Hover tooltips** on feats, talents, force powers, traits, and vehicle systems show the item description
-- **Second Wind** button shows remaining uses (e.g. "Second Wind 1/2"), heals ¼ max HP + CON modifier, and marks the use as spent
-- **8-Hour Rest** restores full HP and resets all Second Wind uses
+- **Second Wind** button shows remaining uses (e.g. "Second Wind 1/2"), heals the amount the rules give, checks that it is allowed, and can be undone from its chat card
+- **8-Hour Rest** restores hit points equal to character level (droids do not heal from rest) and resets Second Wind and First Aid. A world setting makes it restore all hit points instead
 - **Inventory** in sections (Worn & Wielded, Medical, Ammunition, Gear): click gear to show it in chat, **Shift-click** to use one up
 - **Ammunition** button on each weapon (e.g. "⟳ 12/50"): click to reload, **Shift-click** to eject
 - **Force power uses** left on each power: **Shift-click** to mark a use as spent, or to regain them once all are spent
@@ -32,7 +32,7 @@ Puts a repositionable HUD above selected tokens so you can roll skills, make att
 | Dependency | Minimum Version |
 |---|---|
 | Foundry VTT | 14 (for v13, use [release 1.3.0](https://github.com/Wes-l-eye/token-action-hud-swse/releases/tag/v1.3.0)) |
-| [Star Wars Saga Edition system for v14](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/tree/v14) | 14.0.0 |
+| [Star Wars Saga Edition system for v14](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/tree/v14) | 14.6.0 |
 | Token Action HUD Core | 2.0.0 |
 
 ---
@@ -55,7 +55,7 @@ https://github.com/Wes-l-eye/token-action-hud-swse/releases/latest/download/modu
 
 ## Compatibility
 
-Tested with Foundry VTT v14, SWSE system v14.1.0 and Token Action HUD Core v2.0.16.
+Tested with Foundry VTT v14, SWSE system v14.6.0 and Token Action HUD Core v2.0.16.
 
 ---
 

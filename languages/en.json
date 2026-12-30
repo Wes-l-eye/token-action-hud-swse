@@ -60,9 +60,10 @@
 
   "SWSE.TAH.Actions.RollInitiative":      "Roll Initiative",
   "SWSE.TAH.Actions.SecondWind":          "Second Wind",
-  "SWSE.TAH.Actions.SecondWindTooltip":   "Spend a swift action to heal 1/4 max HP + CON modifier. Once per encounter; resets after 8 hours of rest.",
+  "SWSE.TAH.Actions.SecondWindTooltip":   "Swift action, at half hit points or less: regain 1/4 of your maximum hit points or your Constitution score, whichever is higher. Once per encounter; resets after 8 hours of rest.",
   "SWSE.TAH.Actions.EightHourRest":       "8-Hour Rest",
-  "SWSE.TAH.Actions.EightHourRestTooltip":"Rest for 8 hours: restore all hit points and reset Second Wind uses.",
+  "SWSE.TAH.Actions.EightHourRestTooltip":"Rest for 8 hours: regain hit points equal to your character level (droids do not), and reset Second Wind and First Aid.",
+  "SWSE.TAH.Actions.EightHourRestFullTooltip":"Rest for 8 hours: regain all hit points, and reset Second Wind and First Aid.",
   "SWSE.TAH.Actions.MakeVisible":         "Make Visible",
   "SWSE.TAH.Actions.MakeHidden":          "Make Hidden",
   "SWSE.TAH.Actions.ToggleVisibility":    "Toggle Visibility",
@@ -88,9 +89,12 @@
   "SWSE.TAH.Effects.Active":   "Active — click to disable",
   "SWSE.TAH.Effects.Disabled": "Disabled — click to enable",
 
-  "SWSE.TAH.Notifications.NoSecondWinds":      "{name} has no Second Winds remaining.",
-  "SWSE.TAH.Notifications.SecondWindUsed":     "{name} uses Second Wind and heals {heal} HP.",
-  "SWSE.TAH.Notifications.EightHourRest":      "{name} takes an 8-hour rest and recovers fully.",
+  "SWSE.TAH.Settings.FullHealingRest":     "8-Hour Rest heals fully",
+  "SWSE.TAH.Settings.FullHealingRestHint": "Rest restores all hit points, for droids and vehicles too. When off, rest follows the rules: a living creature regains hit points equal to its character level.",
+
+  "SWSE.TAH.Notifications.RestUses":           "Second Wind and First Aid are available again",
+  "SWSE.TAH.Notifications.RestDead":           "{name} is dead.",
+  "SWSE.TAH.Notifications.EightHourRest":      "{name} takes an 8-hour rest. Second Wind and First Aid are available again.",
   "SWSE.TAH.Notifications.ConditionImproved":  "{name} recovers! Condition improved to {condition}.",
   "SWSE.TAH.Notifications.AlreadyNormal":      "{name} is already at Normal condition."
 }

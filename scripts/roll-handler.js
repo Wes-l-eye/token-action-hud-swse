@@ -1,5 +1,6 @@
 import { ACTION_TYPE, RECOVER_FLAG } from "./constants.js";
 import { powerUses } from "./uses.js";
+import { eightHourRest } from "./rest.js";
 
 const MODULE_ID = "token-action-hud-swse";
 
@@ -352,30 +353,9 @@ export function createRollHandler(coreModule) {
                     const actor = resolveActor(actorUUID, actorId);
                     if (!actor) return;
 
-                    const toggles = actor.system?.toggles?.secondWinds ?? {};
-                    const entry   = Object.entries(toggles).find(([, used]) => !used);
-                    if (!entry) {
-                        ui.notifications.warn(
-                            game.i18n.format("SWSE.TAH.Notifications.NoSecondWinds",
-                                { name: actor.name })
-                        );
-                        return;
-                    }
-
-                    const maxHP  = actor.system.health.max ?? 0;
-                    const conMod = actor.system.abilities?.con?.mod ?? 0;
-                    const heal   = Math.floor(maxHP / 4) + conMod;
-                    const curHP  = actor.system.health.value ?? 0;
-
-                    const update = {};
-                    update[`system.toggles.secondWinds.${entry[0]}`] = true;
-                    update["system.health.value"] = Math.min(curHP + heal, maxHP);
-
-                    await actor.update(update);
-                    ui.notifications.info(
-                        game.i18n.format("SWSE.TAH.Notifications.SecondWindUsed",
-                            { name: actor.name, heal })
-                    );
+                    // The system knows the rules: how much it heals, when it is allowed, and how to undo it.
+                    const { catchSecondWind } = await import("/systems/swse/module/actor/second-wind.mjs");
+                    await catchSecondWind(actor);
                     break;
                 }
 
@@ -384,18 +364,7 @@ export function createRollHandler(coreModule) {
                     const actor = resolveActor(actorUUID, actorId);
                     if (!actor) return;
 
-                    const count  = actor.system?.secondWinds ?? 0;
-                    const update = {};
-                    for (let i = 0; i < count; i++) {
-                        update[`system.toggles.secondWinds.${i}`] = false;
-                    }
-                    update["system.health.value"] = actor.system.health.max ?? 0;
-
-                    await actor.update(update);
-                    ui.notifications.info(
-                        game.i18n.format("SWSE.TAH.Notifications.EightHourRest",
-                            { name: actor.name })
-                    );
+                    await eightHourRest(actor);
                     break;
                 }
 

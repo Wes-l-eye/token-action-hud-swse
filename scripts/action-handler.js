@@ -9,6 +9,7 @@ import {
     RECOVER_FLAG,
 } from "./constants.js";
 import { powerUses } from "./uses.js";
+import { canRest, restHealsFully } from "./rest.js";
 
 /** Strip HTML tags from a string for use in plain-text tooltips. */
 function stripHtml(html) {
@@ -1067,11 +1068,12 @@ export function createActionHandler(coreModule) {
             }
 
             // 8-Hour Rest
-            actions.push({
+            if (canRest(actor)) actions.push({
                 id:       "utility_eightHourRest",
                 name:     game.i18n.localize("SWSE.TAH.Actions.EightHourRest"),
                 listName: game.i18n.localize("SWSE.TAH.Actions.EightHourRest"),
-                tooltip:  game.i18n.localize("SWSE.TAH.Actions.EightHourRestTooltip"),
+                tooltip:  game.i18n.localize(restHealsFully()
+                    ? "SWSE.TAH.Actions.EightHourRestFullTooltip" : "SWSE.TAH.Actions.EightHourRestTooltip"),
                 system: {
                     actionType:  ACTION_TYPE.UTILITY,
                     utilityType: "eightHourRest",
