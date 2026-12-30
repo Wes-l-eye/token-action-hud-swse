@@ -2,7 +2,7 @@
   "id": "token-action-hud-swse",
   "title": "Token Action HUD - Star Wars Saga Edition",
   "description": "Token Action HUD support for the Star Wars Saga Edition system, providing a repositionable HUD of actions for selected tokens.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "authors": [
     {
       "name": "Community"
@@ -31,7 +31,7 @@
         "id": "swse",
         "type": "system",
         "compatibility": {
-          "minimum": "14.0.0"
+          "minimum": "14.6.0"
         }
       }
     ],
