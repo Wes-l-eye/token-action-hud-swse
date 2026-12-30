@@ -214,7 +214,7 @@ export function createRollHandler(coreModule) {
                 <div class="swse-hud-card">
                     <div class="card-header flexrow" style="display:flex;align-items:center;gap:4px;">
                         <img src="${item.img}" title="${item.name}" width="36" height="36" style="border:none;"/>
-                        <h3 style="margin:0;">${item.name}</h3>
+                        <h3 style="margin:0;flex:1;color:inherit;font-size:1.15em;">${item.name}</h3>
                     </div>
                     ${description ? `<div class="card-content" style="margin-top:4px;">${description}</div>` : ""}
                 </div>`;
@@ -452,7 +452,7 @@ export function createRollHandler(coreModule) {
                     const content = `
                         <div class="swse-hud-card">
                             <div class="card-header flexrow" style="display:flex;align-items:center;gap:6px;">
-                                <h3 style="margin:0;">${defenseLabel}</h3>
+                                <h3 style="margin:0;flex:1;color:inherit;font-size:1.15em;">${defenseLabel}</h3>
                                 <span style="font-size:1.1em;font-weight:bold;">${defenseValue}</span>
                             </div>
                         </div>`;
@@ -489,37 +489,37 @@ export function createRollHandler(coreModule) {
                 totalDefense: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.TotalDefense"),
                     action: "Standard Action",
-                    rule:   "Until the start of your next turn, gain +5 to Reflex Defense. You cannot attack or use skills this turn."
+                    rule:   "Make no attacks until your next turn, not even attacks of opportunity. Gain a +5 dodge bonus to Reflex Defense until the start of your next turn, or +10 if you are trained in Acrobatics."
                 },
                 fightDefensively: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.FightDefensively"),
                     action: "Standard Action",
-                    rule:   "Take a −2 penalty to all attacks until the start of your next turn. In return, gain a +2 bonus to Reflex Defense for the same duration."
+                    rule:   "Take a −5 penalty on attack rolls and gain a +2 dodge bonus to Reflex Defense until the start of your next turn. The bonus is +5 if you are trained in Acrobatics."
                 },
                 aidAnother: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.AidAnother"),
                     action: "Standard Action",
-                    rule:   "Make a DC 10 skill check or attack roll to grant an ally either a +2 bonus to their next attack roll or +2 to one defense until your next turn."
+                    rule:   "Choose one: make the same check as an ally, and with 10 or higher they get +2 on theirs; or attack an opponent against a Reflex Defense of 10, and if you hit, either one ally gets +2 on their next attack against that opponent, or the opponent takes −2 on its own next attack."
                 },
                 charge: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.Charge"),
-                    action: "Full-Round Action",
-                    rule:   "Move up to double your speed in a straight line toward a target, then make a single melee attack at a −2 penalty. You are flat-footed until the start of your next turn."
+                    action: "Standard Action",
+                    rule:   "Move your speed, at least 2 squares, in a straight line and make a melee attack at the end with a +2 competence bonus. Take a −2 penalty to Reflex Defense until the start of your next turn. You can take no more actions this turn."
                 },
                 withdraw: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.Withdraw"),
-                    action: "Full-Round Action",
-                    rule:   "Move up to twice your speed. The first square you leave does not provoke attacks of opportunity. You cannot attack during this action."
+                    action: "Move Action",
+                    rule:   "Move up to half your speed. The first square must take you out of every threatened area by the shortest route, and moving through it does not provoke attacks of opportunity. Later squares can."
                 },
                 delay: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.Delay"),
-                    action: "Free Action",
-                    rule:   "Voluntarily move to a lower initiative count. You can choose a new initiative value equal to or less than your current one and act there instead."
+                    action: "No Action",
+                    rule:   "Take no action when your turn comes, and act at a later point instead. That lower initiative count is yours for the rest of the encounter."
                 },
                 readyAction: {
                     name:   game.i18n.localize("SWSE.TAH.Maneuvers.ReadyAction"),
                     action: "Standard Action",
-                    rule:   "Declare a trigger and an action. Until the start of your next turn, interrupt the triggering event to take the declared action. Your initiative changes to just before the trigger."
+                    rule:   "Name a standard, move or swift action and the circumstances that trigger it. Any time before your next turn, you may take it as a reaction when they occur. The count on which you act becomes your new initiative."
                 },
             };
 
@@ -529,8 +529,8 @@ export function createRollHandler(coreModule) {
             const content = `
                 <div class="swse-hud-card">
                     <div class="card-header flexrow" style="display:flex;align-items:center;gap:6px;">
-                        <h3 style="margin:0;">${data.name}</h3>
-                        <span style="font-size:0.85em;opacity:0.7;">[${data.action}]</span>
+                        <h3 style="margin:0;flex:1;color:inherit;font-size:1.15em;">${data.name}</h3>
+                        <span style="flex:none;font-size:0.85em;opacity:0.7;">[${data.action}]</span>
                     </div>
                     <div class="card-content" style="margin-top:4px;">${data.rule}</div>
                 </div>`;
