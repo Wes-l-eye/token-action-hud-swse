@@ -32,6 +32,8 @@ export async function eightHourRest(actor) {
         for (let i = 0; i < uses; i++) update[`system.toggles.${key}.${i}`] = false;
     }
     await actor.update(update);
+    // Abilities with a limit per encounter or per day, in the versions of the system that keep count of them.
+    await game.swse?.restoreUses?.(actor);
 
     const missing = Math.max((actor.system.health.max ?? 0) - (actor.system.health.value ?? 0), 0);
     const heal    = Math.min(missing, restHealsFully() ? missing : (actor.isDroid ? 0 : actor.characterLevel));
