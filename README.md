@@ -1,6 +1,6 @@
 # Token Action HUD — Star Wars Saga Edition
 
-A [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) system module for the [Star Wars Saga Edition](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition) Foundry VTT system.
+A [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) system module for the [Star Wars Saga Edition](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition) Foundry VTT system.
 
 Puts a repositionable HUD above selected tokens so you can roll skills, make attacks, use powers, and manage common actions without ever opening the character sheet.
 
@@ -63,7 +63,7 @@ Tested with Foundry VTT v14, SWSE system v14.6.0 and Token Action HUD Core v2.0.
 
 This module is community-maintained. Pull requests and issues are welcome.
 
-The SWSE system lives at [kypvalanx/Foundry-VTT-StarWars-SagaEdition](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition).
+The SWSE system lives at [Wes-l-eye/Foundry-VTT-StarWars-SagaEdition](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition).
 
 ---
 
