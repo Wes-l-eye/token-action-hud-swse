@@ -27,7 +27,7 @@ export async function eightHourRest(actor) {
         ui.notifications.warn(game.i18n.format("SWSE.TAH.Notifications.RestDead", { name: actor.name }));
         return;
     }
-    const update = { "flags.swse.secondWindFight": null };
+    const update = { "flags.sagaedition.secondWindFight": null };
     for (const [key, uses] of [["secondWinds", actor.secondWind.perDay], ["firstAid", actor.firstAid.perDay]]) {
         for (let i = 0; i < uses; i++) update[`system.toggles.${key}.${i}`] = false;
     }

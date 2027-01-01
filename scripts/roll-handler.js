@@ -90,7 +90,7 @@ export function createRollHandler(coreModule) {
             const named = (mode, ...names) => names.some(n => mode.name.toLowerCase().includes(n));
             const updates = [];
             // Everything that is not an item modifier is a weapon mode
-            for (const mode of item.effects.filter(e => !e.flags?.swse?.itemModifier)) {
+            for (const mode of item.effects.filter(e => !e.flags?.sagaedition?.itemModifier)) {
                 let disabled = mode.disabled;
                 if (mode.id === modeId) disabled = false;
                 else if (named(mode, "stun")) disabled = true;
@@ -354,7 +354,7 @@ export function createRollHandler(coreModule) {
                     if (!actor) return;
 
                     // The system knows the rules: how much it heals, when it is allowed, and how to undo it.
-                    const { catchSecondWind } = await import("/systems/swse/module/actor/second-wind.mjs");
+                    const { catchSecondWind } = await import("/systems/sagaedition/module/actor/second-wind.mjs");
                     await catchSecondWind(actor);
                     break;
                 }
