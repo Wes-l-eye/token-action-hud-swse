@@ -31,8 +31,8 @@ Puts a repositionable HUD above selected tokens so you can roll skills, make att
 
 | Dependency | Minimum Version |
 |---|---|
-| Foundry VTT | 14 (for v13, use [release 1.3.0](https://github.com/Wes-l-eye/token-action-hud-swse/releases/tag/v1.3.0)) |
-| [Star Wars Saga Edition system for v14](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/tree/v14) | 14.6.0 |
+| Foundry VTT | 14 |
+| [Star Wars Saga Edition system for v14](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/tree/v14) | 14.10.0 |
 | Token Action HUD Core | 2.0.0 |
 
 ---
@@ -55,7 +55,7 @@ https://github.com/Wes-l-eye/token-action-hud-swse/releases/latest/download/modu
 
 ## Compatibility
 
-Tested with Foundry VTT v14, SWSE system v14.6.0 and Token Action HUD Core v2.0.16.
+Tested with Foundry VTT v14, SWSE system v14.10.0 and Token Action HUD Core v2.1.2.
 
 ---
 
